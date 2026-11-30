@@ -1,0 +1,25 @@
+require('dotenv').config();
+const express=require('express');
+const auth=require('./middleware/auth');
+const waitlist=require('./routes/waitlist.routes');
+const offers=require('./routes/offers.routes');
+const admin=require('./routes/admin.routes');
+const priority=require('./routes/priority.routes');
+const demo=require('./routes/demo.routes');
+const allocation=require('./services/allocation.service');
+const app=express();
+app.use(express.json());
+app.get('/health',(req,res)=>res.json({status:'ok',module:'Group 5'}));
+app.use('/api',auth,waitlist);
+app.use('/api/offers',auth,offers);
+app.use('/api/admin',auth,admin);
+app.use('/api/admin/priority-rules',auth,priority);
+app.use('/api/demo',auth,demo);
+app.use((err,req,res,next)=>{
+ console.error(err);
+ res.status(err.status||500).json({error:err.message||'Internal server error'});
+});
+const pollMs=Math.max(3,Number(process.env.EXPIRY_POLL_SECONDS||10))*1000;
+setInterval(()=>allocation.expirePending(),pollMs).unref();
+const port=Number(process.env.PORT||3000);
+app.listen(port,()=>console.log(`Group 5 API listening on http://localhost:${port}`));
